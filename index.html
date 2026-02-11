@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Script Hub</title>
+
+<style>
+:root{
+--bg:#0f1117;
+--card:#1a1d25;
+--text:#ffffff;
+--blue:#00bfff;
+}
+
+*{box-sizing:border-box;}
+
+body{
+margin:0;
+font-family:Segoe UI, sans-serif;
+background:var(--bg);
+color:var(--text);
+}
+
+/* Header */
+header{
+padding:15px;
+text-align:center;
+background:#111;
+font-size:20px;
+position:sticky;
+top:0;
+z-index:10;
+}
+
+/* Search */
+.search{
+padding:15px;
+}
+
+input, textarea{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:10px;
+border:1px solid #333;
+background:var(--card);
+color:var(--text);
+}
+
+button{
+padding:8px 14px;
+margin:5px 5px 5px 0;
+border:none;
+border-radius:10px;
+cursor:pointer;
+transition:.2s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* Card */
+.card{
+background:var(--card);
+margin:15px;
+padding:15px;
+border-radius:15px;
+animation:fadeIn .4s ease;
+}
+
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(10px);}
+to{opacity:1;transform:translateY(0);}
+}
+
+.more-btn{background:#444;color:white;}
+.edit-btn{background:#ffaa00;color:black;}
+.delete-btn{background:#ff4444;color:white;}
+
+/* Script Box */
+.script-box{
+background:#0b0d12;
+border:1px solid #00bfff55;
+padding:15px;
+border-radius:15px;
+margin-top:10px;
+white-space:pre-wrap;
+word-break:break-word;
+font-family:monospace;
+font-size:14px;
+user-select:text;
+-webkit-user-select:text;
+animation:fadeIn .3s ease;
+}
+
+/* Floating Button */
+.fab{
+position:fixed;
+bottom:25px;
+left:50%;
+transform:translateX(-50%);
+width:65px;
+height:65px;
+border-radius:50%;
+background:linear-gradient(45deg,#00bfff,#ffffff);
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:35px;
+color:black;
+cursor:pointer;
+box-shadow:0 0 20px #00bfff55;
+transition:.3s;
+}
+
+.fab:hover{
+transform:translateX(-50%) scale(1.1);
+}
+
+/* Popup */
+.popup{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.7);
+display:none;
+justify-content:center;
+align-items:center;
+}
+
+.popup-box{
+background:var(--card);
+padding:20px;
+width:90%;
+max-width:500px;
+border-radius:20px;
+animation:slide .3s ease;
+}
+
+@keyframes slide{
+from{transform:translateY(30px);opacity:0;}
+to{transform:translateY(0);opacity:1;}
+}
+
+.hidden{display:none;}
+.small-text{
+font-size:12px;
+opacity:.6;
+margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<header>Secure Script Hub</header>
+
+<div class="search">
+<input id="searchInput" placeholder="ค้นหาสคริป..." oninput="renderScripts()">
+</div>
+
+<div id="scriptList"></div>
+
+<div class="fab" onclick="openPopup()">+</div>
+
+<div class="popup" id="popup">
+<div class="popup-box">
+
+<h3>อัปโหลดสคริป</h3>
+
+<input id="titleInput" placeholder="ชื่อสคริป">
+<textarea id="descInput" maxlength="1000" placeholder="คำอธิบาย (1000 ตัวอักษร)"></textarea>
+<textarea id="codeInput" placeholder="ใส่สคริป"></textarea>
+<input id="creatorInput" maxlength="300" placeholder="ชื่อผู้สร้าง (300 ตัว)">
+<input type="password" id="passwordInput" placeholder="ตั้งรหัสผ่าน">
+
+<button onclick="saveScript()">บันทึก</button>
+<button onclick="closePopup()">ปิด</button>
+
+</div>
+</div>
+
+<script>
+
+let scripts = JSON.parse(localStorage.getItem("scripts")) || [];
+let editIndex = null;
+
+function saveLocal(){
+localStorage.setItem("scripts", JSON.stringify(scripts));
+}
+
+function openPopup(){
+document.getElementById("popup").style.display="flex";
+}
+
+function closePopup(){
+document.getElementById("popup").style.display="none";
+clearForm();
+editIndex=null;
+}
+
+function clearForm(){
+titleInput.value="";
+descInput.value="";
+codeInput.value="";
+creatorInput.value="";
+passwordInput.value="";
+}
+
+function saveScript(){
+
+let t = titleInput.value.trim();
+let d = descInput.value.trim();
+let c = codeInput.value.trim();
+let cr = creatorInput.value.trim();
+let p = passwordInput.value;
+
+if(!t || !d || !c || !cr || !p){
+alert("กรอกให้ครบทุกช่อง");
+return;
+}
+
+let data = {t,d,c,cr,p};
+
+if(editIndex !== null){
+scripts[editIndex] = data;
+}else{
+scripts.push(data);
+}
+
+saveLocal();
+renderScripts();
+closePopup();
+}
+
+function renderScripts(){
+
+let list = document.getElementById("scriptList");
+list.innerHTML="";
+
+let search = searchInput.value.toLowerCase();
+
+scripts.forEach((s,i)=>{
+
+if(!s.t.toLowerCase().includes(search)) return;
+
+let card = document.createElement("div");
+card.className="card";
+
+card.innerHTML = `
+<h3>${s.t}</h3>
+<p>โดย ${s.cr}</p>
+
+<button class="more-btn" onclick="toggleMore(this)">เพิ่มเติม</button>
+<button class="edit-btn" onclick="editScript(${i})">แก้ไข</button>
+<button class="delete-btn" onclick="deleteScript(${i})">ลบ</button>
+
+<div class="hidden">
+<p>${s.d}</p>
+
+<div class="script-box">
+${escapeHtml(s.c)}
+</div>
+
+<div class="small-text">
+กดค้างที่สคริปเพื่อเลือกและคัดลอก
+</div>
+</div>
+`;
+
+list.appendChild(card);
+
+});
+}
+
+function toggleMore(btn){
+btn.parentElement.querySelector("div").classList.toggle("hidden");
+}
+
+function deleteScript(i){
+
+if(!scripts[i]) return;
+
+let input = prompt("ใส่รหัสผ่านเพื่อลบ");
+
+if(input === scripts[i].p){
+scripts.splice(i,1);
+saveLocal();
+renderScripts();
+alert("ลบสำเร็จ");
+}else{
+alert("รหัสผ่านไม่ถูกต้อง");
+}
+}
+
+function editScript(i){
+
+if(!scripts[i]) return;
+
+let input = prompt("ใส่รหัสผ่านเพื่อแก้ไข");
+
+if(input !== scripts[i].p){
+alert("รหัสผ่านไม่ถูกต้อง");
+return;
+}
+
+titleInput.value = scripts[i].t;
+descInput.value = scripts[i].d;
+codeInput.value = scripts[i].c;
+creatorInput.value = scripts[i].cr;
+passwordInput.value = scripts[i].p;
+
+editIndex = i;
+openPopup();
+}
+
+function escapeHtml(text){
+return text
+.replace(/&/g,"&amp;")
+.replace(/</g,"&lt;")
+.replace(/>/g,"&gt;");
+}
+
+renderScripts();
+
+</script>
+
+</body>
+</html>
